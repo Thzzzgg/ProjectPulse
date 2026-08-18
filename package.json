@@ -1,0 +1,44 @@
+{
+  "name": "projectpulse",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch server.ts",
+    "build": "next build",
+    "start": "cross-env NODE_ENV=production tsx server.ts",
+    "lint": "eslint",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:backfill-geocode": "tsx scripts/backfill-geocode.ts"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "next": "15.5.23",
+    "@prisma/client": "^6",
+    "socket.io": "^4",
+    "socket.io-client": "^4",
+    "leaflet": "^1.9.4",
+    "react-leaflet": "^4.2.1",
+    "gantt-task-react": "^0.3.9",
+    "@tanstack/react-query": "^5",
+    "zod": "^3",
+    "date-fns": "^3",
+    "node-cron": "^3"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "@types/leaflet": "^1.9.12",
+    "@types/node-cron": "^3",
+    "@tailwindcss/postcss": "^4",
+    "tailwindcss": "^4",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.23",
+    "@eslint/eslintrc": "^3",
+    "prisma": "^6",
+    "tsx": "^4",
+    "cross-env": "^7"
+  }
+}

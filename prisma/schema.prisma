@@ -1,0 +1,159 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PhaseType {
+  SALES
+  DELIVERY
+  COMMISSIONING
+  SUPPORT
+}
+
+enum PhaseStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  BLOCKED
+}
+
+enum HealthStatus {
+  NORMAL
+  WARNING
+  DELAYED
+}
+
+enum GeocodeStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  MANUAL
+}
+
+enum DependencyType {
+  FS
+  SS
+  FF
+  SF
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum AuditEntity {
+  PROJECT
+  PHASE
+  TASK
+  DEPENDENCY
+}
+
+model Project {
+  id              String        @id @default(cuid())
+  name            String
+  clientName      String?
+  address         String
+  lat             Float?
+  lng             Float?
+  geocodeStatus   GeocodeStatus @default(PENDING)
+  currentPhase    PhaseType     @default(SALES)
+  overallProgress Int           @default(0)
+  healthStatus    HealthStatus  @default(NORMAL)
+  healthOverride  HealthStatus?
+  isArchived      Boolean       @default(false)
+  version         Int           @default(1)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  phases  Phase[]
+  history ProjectHistory[]
+
+  @@index([isArchived])
+}
+
+model Phase {
+  id           String      @id @default(cuid())
+  projectId    String
+  project      Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type         PhaseType
+  order        Int
+  plannedStart DateTime?
+  plannedEnd   DateTime?
+  actualStart  DateTime?
+  actualEnd    DateTime?
+  progress     Int         @default(0)
+  status       PhaseStatus @default(NOT_STARTED)
+  version      Int         @default(1)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  tasks Task[]
+
+  @@unique([projectId, type])
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  phaseId     String
+  phase       Phase      @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  assignee    String?
+  startDate   DateTime
+  endDate     DateTime
+  progress    Int        @default(0)
+  status      TaskStatus @default(TODO)
+  isMilestone Boolean    @default(false)
+  order       Int        @default(0)
+  version     Int        @default(1)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  predecessorLinks TaskDependency[] @relation("Successor")
+  successorLinks   TaskDependency[] @relation("Predecessor")
+
+  @@index([phaseId])
+}
+
+model TaskDependency {
+  id            String         @id @default(cuid())
+  predecessorId String
+  predecessor   Task           @relation("Predecessor", fields: [predecessorId], references: [id], onDelete: Cascade)
+  successorId   String
+  successor     Task           @relation("Successor", fields: [successorId], references: [id], onDelete: Cascade)
+  type          DependencyType @default(FS)
+  lagDays       Int            @default(0)
+  createdAt     DateTime       @default(now())
+
+  @@unique([predecessorId, successorId])
+}
+
+model ProjectHistory {
+  id           String      @id @default(cuid())
+  projectId    String
+  project      Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entityType   AuditEntity
+  entityId     String
+  action       AuditAction
+  fieldChanges Json
+  changedBy    String?
+  changedAt    DateTime    @default(now())
+
+  @@index([projectId, changedAt])
+}
